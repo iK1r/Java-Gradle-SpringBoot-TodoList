@@ -28,6 +28,8 @@ class TodolistApplicationTests {
 	@Test
 	void testNoteCrud() {
 
+		int initialCount = noteService.listAll().size();
+
 		// CREATE
 		Note firstNote = new Note("First note", "First content");
 		Note secondNote = new Note("Second note", "Second content");
@@ -41,7 +43,7 @@ class TodolistApplicationTests {
 		assertNotEquals(firstNote.getId(), secondNote.getId());
 
 		// LIST ALL
-		assertEquals(2, noteService.listAll().size());
+		assertEquals(initialCount + 2, noteService.listAll().size());
 
 		// READ
 		Note savedNote = noteService.getById(firstNote.getId());
@@ -67,11 +69,11 @@ class TodolistApplicationTests {
 		// DELETE
 		noteService.deleteById(firstNote.getId());
 
-		assertEquals(1, noteService.listAll().size());
+		assertEquals(initialCount + 1, noteService.listAll().size());
 
 		noteService.deleteById(secondNote.getId());
 
-		assertTrue(noteService.listAll().isEmpty());
+		assertEquals(initialCount, noteService.listAll().size());
 	}
 
 	@Test

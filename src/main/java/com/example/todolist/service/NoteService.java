@@ -16,11 +16,17 @@ public class NoteService {
     private final Map<Long, Note> notes = new HashMap<>();
     private final Random random = new Random();
 
-    public List<Note> listAll() {
-        return new ArrayList<>(notes.values());
+    public synchronized List<Note> listAll() {
+        List<Note> result = new ArrayList<>();
+
+        for (Note note : notes.values()) {
+            result.add(copyNote(note));
+        }
+
+        return result;
     }
 
-    public Note add(Note note) {
+    public synchronized Note add(Note note) {
         long id;
 
         do {
@@ -28,12 +34,12 @@ public class NoteService {
         } while (notes.containsKey(id));
 
         note.setId(id);
-        notes.put(id, note);
+        notes.put(id, copyNote(note));
 
         return note;
     }
 
-    public void deleteById(long id) {
+    public synchronized void deleteById(long id) {
         if (!notes.containsKey(id)) {
             throw new NoSuchElementException(
                     "Note not found: " + id);
@@ -42,14 +48,19 @@ public class NoteService {
         notes.remove(id);
     }
 
-    public void update(Note note) {
-        Note existingNote = getById(note.getId());
+    public synchronized void update(Note note) {
+        Note existingNote = notes.get(note.getId());
+
+        if (existingNote == null) {
+            throw new NoSuchElementException(
+                    "Note not found: " + note.getId());
+        }
 
         existingNote.setTitle(note.getTitle());
         existingNote.setContent(note.getContent());
     }
 
-    public Note getById(long id) {
+    public synchronized Note getById(long id) {
         Note note = notes.get(id);
 
         if (note == null) {
@@ -57,6 +68,17 @@ public class NoteService {
                     "Note not found: " + id);
         }
 
-        return note;
+        return copyNote(note);
+    }
+
+    private Note copyNote(Note note) {
+        Note copy = new Note(
+                note.getTitle(),
+                note.getContent()
+        );
+
+        copy.setId(note.getId());
+
+        return copy;
     }
 }
