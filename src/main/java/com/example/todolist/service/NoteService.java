@@ -8,24 +8,20 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Random;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class NoteService {
 
     private final Map<Long, Note> notes = new HashMap<>();
-    private final Random random = new Random();
+    private final AtomicLong idGenerator = new AtomicLong(0);
 
     public List<Note> listAll() {
         return new ArrayList<>(notes.values());
     }
 
     public Note add(Note note) {
-        long id;
-
-        do {
-            id = random.nextLong(Long.MAX_VALUE) + 1;
-        } while (notes.containsKey(id));
+        long id = idGenerator.incrementAndGet();
 
         note.setId(id);
         notes.put(id, note);

@@ -97,4 +97,28 @@ class TodolistApplicationTests {
 		assertThrows(NoSuchElementException.class,
 				() -> noteService.deleteById(-1L));
 	}
+
+	@Test
+	void testGeneratedIdsAreSequential() {
+		NoteService service = new NoteService();
+
+		Note firstNote = service.add(
+				new Note("First note", "First content")
+		);
+
+		Note secondNote = service.add(
+				new Note("Second note", "Second content")
+		);
+
+		assertEquals(1L, firstNote.getId());
+		assertEquals(2L, secondNote.getId());
+
+		service.deleteById(secondNote.getId());
+
+		Note thirdNote = service.add(
+				new Note("Third note", "Third content")
+		);
+
+		assertEquals(3L, thirdNote.getId());
+	}
 }
