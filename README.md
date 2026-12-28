@@ -1,4 +1,27 @@
-# Todo List — Spring Boot (модуль 14)
+# Todo List — Spring Boot
+
+## Модуль 19 · Тести в GitHub Actions
+
+[Java CI](.github/workflows/gradle-tests.yml) перевіряє кожен Pull Request у гілку `main`.
+GitHub запускає тести під час відкриття або повторного відкриття PR, а також після нових комітів у його вихідній гілці.
+
+На Ubuntu з Eclipse Temurin 25 Gradle Wrapper виконує `./gradlew test --no-daemon`.
+Результат можна переглянути у вкладці **Checks** відповідного PR або в [GitHub Actions](https://github.com/iK1r/Java-Gradle-SpringBoot-TodoList/actions).
+У завданні **Gradle tests (Java 25)** крок **Run tests** містить журнал Gradle, а **Show JUnit results** показує кількість тестів і помилок для кожного класу після успішного запуску.
+
+| Клас | Тестів | Що перевіряє |
+| --- | ---: | --- |
+| [NoteServiceTest](src/test/java/com/example/todolist/NoteServiceTest.java) | 1 | Без запуску Spring перевіряє, що видалення однієї нотатки зберігає іншу без змін. |
+| [TodolistApplicationTests](src/test/java/com/example/todolist/TodolistApplicationTests.java) | 6 | Перевіряє запуск Spring, CRUD, генерацію ID та обробку відсутніх нотаток. |
+
+Для локальної перевірки всіх семи тестів у PowerShell потрібен JDK 25. Виконайте команди з кореня проєкту.
+
+```powershell
+.\gradlew.bat clean test
+Invoke-Item .\build\reports\tests\test\index.html
+```
+
+## Модуль 14 · Сервіс нотаток
 
 У цьому домашньому завданні я створив простий
 проєкт для управління нотатками за допомогою Spring Boot.
@@ -84,7 +107,7 @@ NoSuchElementException.
 .\gradlew.bat test
 ```
 
-## Результати тестування
+## Результати тестування в модулі 14
 
 - Запуск Spring та створення Bean — успішно.
 - CRUD-операції — успішно.
@@ -94,14 +117,14 @@ NoSuchElementException.
 - Оновлення неіснуючої нотатки — виняток.
 - Видалення неіснуючої нотатки — виняток.
 
-Усього тестів: 6.
+У модулі 14 пройшли всі 6 тестів.
 Помилок: 0.
 Пропущених тестів: 0.
 Успішність: 100%.
 
 BUILD SUCCESSFUL
 
-## Особливості поточного модуля
+## Особливості модуля 14
 
 Відповідно до умов домашнього завдання
 не підключав Spring MVC, Spring Data та Spring Security.

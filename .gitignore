@@ -38,3 +38,6 @@ out/
 
 *.class
 .DS_Store
+
+# Local H2 database files from other modules
+/data/
