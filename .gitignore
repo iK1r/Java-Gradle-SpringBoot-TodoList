@@ -38,3 +38,9 @@ out/
 
 *.class
 .DS_Store
+
+### H2 Database ###
+/data/
+*.mv.db
+*.trace.db
+*.lock.db

@@ -10,7 +10,9 @@ import java.util.NoSuchElementException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+		"spring.datasource.url=jdbc:h2:mem:todolist_test"
+})
 class TodolistApplicationTests {
 
 	private final NoteService noteService;
