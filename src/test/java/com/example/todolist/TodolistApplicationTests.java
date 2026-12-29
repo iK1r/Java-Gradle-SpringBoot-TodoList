@@ -1,6 +1,7 @@
 package com.example.todolist;
 
-import com.example.todolist.model.Note;
+import com.example.todolist.dto.NoteRequest;
+import com.example.todolist.dto.NoteResponseDto;
 import com.example.todolist.service.NoteService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,12 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 })
 class TodolistApplicationTests {
 
-	private final NoteService noteService;
-
 	@Autowired
-	public TodolistApplicationTests(NoteService noteService) {
-		this.noteService = noteService;
-	}
+	private NoteService noteService;
 
 	@Test
 	void contextLoads() {
@@ -32,49 +29,31 @@ class TodolistApplicationTests {
 
 		int initialCount = noteService.listAll().size();
 
-		// CREATE
-		Note firstNote = new Note("First note", "First content");
-		Note secondNote = new Note("Second note", "Second content");
+		NoteResponseDto first = noteService.add(new NoteRequest("First note", "First content"));
+		NoteResponseDto second = noteService.add(new NoteRequest("Second note", "Second content"));
 
-		noteService.add(firstNote);
-		noteService.add(secondNote);
-
-		assertTrue(firstNote.getId() > 0);
-		assertTrue(secondNote.getId() > 0);
-
-		assertNotEquals(firstNote.getId(), secondNote.getId());
-
-		// LIST ALL
+		assertTrue(first.id() > 0);
+		assertTrue(second.id() > 0);
+		assertNotEquals(first.id(), second.id());
 		assertEquals(initialCount + 2, noteService.listAll().size());
+		assertTrue(noteService.listAll().contains(first));
 
-		// READ
-		Note savedNote = noteService.getById(firstNote.getId());
+		NoteResponseDto saved = noteService.getById(first.id());
+		assertEquals("First note", saved.title());
+		assertEquals("First content", saved.content());
 
-		assertEquals("First note", savedNote.getTitle());
-		assertEquals("First content", savedNote.getContent());
+		noteService.update(first.id(), new NoteRequest("Updated title", "Updated content"));
 
-		// UPDATE
-		Note updatedNote = new Note(
-				"Updated title",
-				"Updated content"
-		);
+		NoteResponseDto updated = noteService.getById(first.id());
+		assertEquals(first.id(), updated.id());
+		assertEquals("Updated title", updated.title());
+		assertEquals("Updated content", updated.content());
+		assertEquals(second, noteService.getById(second.id()));
 
-		updatedNote.setId(firstNote.getId());
-		noteService.update(updatedNote);
-
-		assertEquals("Updated title",
-				noteService.getById(firstNote.getId()).getTitle());
-
-		assertEquals("Updated content",
-				noteService.getById(firstNote.getId()).getContent());
-
-		// DELETE
-		noteService.deleteById(firstNote.getId());
-
+		noteService.deleteById(first.id());
 		assertEquals(initialCount + 1, noteService.listAll().size());
 
-		noteService.deleteById(secondNote.getId());
-
+		noteService.deleteById(second.id());
 		assertEquals(initialCount, noteService.listAll().size());
 	}
 
@@ -88,11 +67,9 @@ class TodolistApplicationTests {
 	@Test
 	void testUpdateNonExistingNote() {
 
-		Note note = new Note("Test title", "Test content");
-		note.setId(-1L);
-
+		NoteRequest request = new NoteRequest("Test title", "Test content");
 		assertThrows(NoSuchElementException.class,
-				() -> noteService.update(note));
+				() -> noteService.update(-1L, request));
 	}
 
 	@Test

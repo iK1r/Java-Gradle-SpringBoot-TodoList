@@ -1,5 +1,6 @@
 package com.example.todolist;
 
+import com.example.todolist.dto.NoteResponseDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -7,6 +8,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -28,8 +33,10 @@ class NoteRestControllerTests {
         return mvc.perform(post(URL).contentType(APPLICATION_JSON).content(NOTE))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
+                .andExpect(jsonPath("$.*", hasSize(3)))
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.title").value("Spring"))
+                .andExpect(jsonPath("$.content").value("Learn REST"))
                 .andReturn().getResponse().getHeader("Location");
     }
 
@@ -52,7 +59,9 @@ class NoteRestControllerTests {
                 .andExpect(jsonPath("$.content").value("Done"));
 
         mvc.perform(delete(path)).andExpect(status().isNoContent());
-        mvc.perform(get(path)).andExpect(status().isNotFound());
+        mvc.perform(get(path))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Note not found: " + path.substring(URL.length() + 1)));
         mvc.perform(put(path).contentType(APPLICATION_JSON).content(NOTE))
                 .andExpect(status().isNotFound());
         mvc.perform(delete(path)).andExpect(status().isNotFound());
@@ -60,13 +69,16 @@ class NoteRestControllerTests {
 
     @Test
     void listReturnsJsonArray() throws Exception {
+        createNote();
         mvc.perform(get(URL))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray());
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[*].title", hasItem("Spring")))
+                .andExpect(jsonPath("$[*].content", hasItem("Learn REST")));
     }
 
     @Test
-    void rejectBlankTitleAndMissingContent() throws Exception {
+    void rejectInvalidRequestBodies() throws Exception {
         mvc.perform(post(URL).contentType(APPLICATION_JSON).content("""
                 {"title":"   ","content":"Hello"}
                 """))
@@ -76,7 +88,12 @@ class NoteRestControllerTests {
         mvc.perform(post(URL).contentType(APPLICATION_JSON).content("""
                 {"title":"Spring"}
                 """))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Content is required"));
+
+        mvc.perform(post(URL).contentType(APPLICATION_JSON).content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Invalid request body"));
     }
 
     @Test
@@ -104,7 +121,8 @@ class NoteRestControllerTests {
         mvc.perform(put(path).contentType(APPLICATION_JSON).content("""
                 {"title":"Changed","content":"   "}
                 """))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Content is required"));
         mvc.perform(get(path))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Spring"))
@@ -127,6 +145,34 @@ class NoteRestControllerTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value(message));
 
-        mvc.perform(get(URL + "/abc")).andExpect(status().isBadRequest());
+        mvc.perform(get(URL + "/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Invalid value for id"));
+    }
+
+    @Test
+    void htmlFormEditsANoteCreatedByTheApi() throws Exception {
+        String path = createNote();
+        String id = path.substring(URL.length() + 1);
+
+        mvc.perform(get("/note/list"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("note/list"))
+                .andExpect(content().string(containsString("Learn REST")));
+
+        mvc.perform(get("/note/edit").param("id", id))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("note", instanceOf(NoteResponseDto.class)))
+                .andExpect(content().string(containsString("Learn REST")));
+
+        mvc.perform(post("/note/edit").param("id", id)
+                        .param("title", "Edited in browser")
+                        .param("content", "Saved via HTML"))
+                .andExpect(redirectedUrl("/note/list"));
+
+        mvc.perform(get(path))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Edited in browser"))
+                .andExpect(jsonPath("$.content").value("Saved via HTML"));
     }
 }

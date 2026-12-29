@@ -1,8 +1,9 @@
 package com.example.todolist.service;
 
+import com.example.todolist.dto.NoteRequest;
+import com.example.todolist.dto.NoteResponseDto;
 import com.example.todolist.model.Note;
 import com.example.todolist.repository.NoteRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,40 +11,49 @@ import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
+@Transactional(readOnly = true)
 public class NoteService {
 
     private final NoteRepository noteRepository;
 
-    @Autowired
     public NoteService(NoteRepository noteRepository) {
         this.noteRepository = noteRepository;
     }
 
-    public List<Note> listAll() {
-        return noteRepository.findAll();
+    public List<NoteResponseDto> listAll() {
+        return noteRepository.findAll().stream()
+                .map(NoteService::toDto)
+                .toList();
     }
 
-    public Note add(Note note) {
-        return noteRepository.save(note);
-    }
-
-    public Note getById(long id) {
-        return noteRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException(
-                        "Note not found: " + id));
+    public NoteResponseDto getById(long id) {
+        return toDto(findNote(id));
     }
 
     @Transactional
-    public void update(Note note) {
-        Note existingNote = getById(note.getId());
+    public NoteResponseDto add(NoteRequest request) {
+        Note note = new Note(request.title(), request.content());
+        return toDto(noteRepository.save(note));
+    }
 
-        existingNote.setTitle(note.getTitle());
-        existingNote.setContent(note.getContent());
+    @Transactional
+    public void update(long id, NoteRequest request) {
+        Note note = findNote(id);
+        note.setTitle(request.title());
+        note.setContent(request.content());
     }
 
     @Transactional
     public void deleteById(long id) {
-        Note note = getById(id);
-        noteRepository.delete(note);
+        noteRepository.delete(findNote(id));
+    }
+
+    private Note findNote(long id) {
+        return noteRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Note not found: " + id));
+    }
+
+    private static NoteResponseDto toDto(Note note) {
+        return new NoteResponseDto(note.getId(), note.getTitle(), note.getContent());
     }
 }

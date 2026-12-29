@@ -1,20 +1,22 @@
 package com.example.todolist.controller;
 
 import com.example.todolist.dto.NoteRequest;
-import com.example.todolist.model.Note;
+import com.example.todolist.dto.NoteResponseDto;
 import com.example.todolist.service.NoteService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/api/notes")
@@ -27,59 +29,35 @@ public class NoteRestController {
     }
 
     @GetMapping
-    public List<Note> list() {
-        return noteService.listAll();
+    public ResponseEntity<List<NoteResponseDto>> list() {
+        return ResponseEntity.ok(noteService.listAll());
     }
 
     @GetMapping("/{id}")
-    public Note get(@PathVariable("id")
-                    @Positive(message = "ID must be greater than 0") long id) {
-        return noteService.getById(id);
+    public ResponseEntity<NoteResponseDto> get(
+            @PathVariable("id") @Positive(message = "ID must be greater than 0") long id) {
+        return ResponseEntity.ok(noteService.getById(id));
     }
 
     @PostMapping
-    public ResponseEntity<Note> create(@Valid @RequestBody NoteRequest request) {
-        Note note = new Note(request.title(), request.content());
-        Note saved = noteService.add(note);
-        URI location = URI.create("/api/notes/" + saved.getId());
-
+    public ResponseEntity<NoteResponseDto> create(@Valid @RequestBody NoteRequest request) {
+        NoteResponseDto saved = noteService.add(request);
+        URI location = URI.create("/api/notes/" + saved.id());
         return ResponseEntity.created(location).body(saved);
     }
 
     @PutMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void update(@PathVariable("id")
-                       @Positive(message = "ID must be greater than 0") long id,
-                       @Valid @RequestBody NoteRequest request) {
-
-        Note note = new Note(request.title(), request.content());
-        note.setId(id);
-
-        noteService.update(note);
+    public ResponseEntity<Void> update(
+            @PathVariable("id") @Positive(message = "ID must be greater than 0") long id,
+            @Valid @RequestBody NoteRequest request) {
+        noteService.update(id, request);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable("id")
-                       @Positive(message = "ID must be greater than 0") long id) {
+    public ResponseEntity<Void> delete(
+            @PathVariable("id") @Positive(message = "ID must be greater than 0") long id) {
         noteService.deleteById(id);
-    }
-
-    @ExceptionHandler(NoSuchElementException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Map<String, String> notFound(NoSuchElementException ex) {
-        return Map.of("error", ex.getMessage());
-    }
-
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Map<String, String> invalidBody(MethodArgumentNotValidException ex) {
-        return Map.of("error", ex.getAllErrors().getFirst().getDefaultMessage());
-    }
-
-    @ExceptionHandler(HandlerMethodValidationException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Map<String, String> invalidParameter(HandlerMethodValidationException ex) {
-        return Map.of("error", ex.getAllErrors().getFirst().getDefaultMessage());
+        return ResponseEntity.noContent().build();
     }
 }

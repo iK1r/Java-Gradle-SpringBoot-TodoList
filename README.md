@@ -4,6 +4,12 @@
 
 Застосунок використовує Spring Boot 4, Spring MVC, Spring Data JPA, Jakarta Validation, H2 та Flyway.
 
+## Як контролери працюють із нотатками
+
+- [NoteRequest](src/main/java/com/example/todolist/dto/NoteRequest.java) містить назву та текст для створення чи оновлення нотатки.
+- [NoteService](src/main/java/com/example/todolist/service/NoteService.java) працює з JPA-сутностями через репозиторій і повертає [NoteResponseDto](src/main/java/com/example/todolist/dto/NoteResponseDto.java) з полями `id`, `title` та `content`. Цей об’єкт використовують REST API та сторінки Thymeleaf.
+- [GlobalExceptionHandler](src/main/java/com/example/todolist/exception/GlobalExceptionHandler.java) обробляє помилки REST-запитів і повертає JSON з полем `error` та HTTP-статусом `400` або `404`.
+
 ## Запуск у Windows
 
 Потрібен JDK 25. У корені проєкту відкрийте PowerShell і запустіть збірку та застосунок через Gradle Wrapper.
@@ -86,12 +92,12 @@ H2 зберігає дані в пам’яті за адресою `jdbc:h2:mem
 
 ## Тести
 
-Команда `clean build` запускає 11 тестів JUnit. Для кожного класу тестів використовується окрема база H2 у пам’яті.
+Команда `clean build` запускає 12 тестів JUnit. Для кожного класу тестів використовується окрема база H2 у пам’яті.
 
 | Клас | Кількість | Що перевіряється |
 | --- | ---: | --- |
 | [TodolistApplicationTests](src/test/java/com/example/todolist/TodolistApplicationTests.java) | 5 | Запуск контексту, CRUD у сервісі та операції з відсутньою нотаткою |
-| [NoteRestControllerTests](src/test/java/com/example/todolist/NoteRestControllerTests.java) | 6 | HTTP-запити через MockMvc, статуси відповідей, заголовок `Location`, JSON, межі довжини полів, некоректні ID та збереження даних після відхиленого оновлення |
+| [NoteRestControllerTests](src/test/java/com/example/todolist/NoteRestControllerTests.java) | 7 | CRUD через MockMvc, заголовок `Location`, JSON відповідей і помилок, перевірка полів та ID, відхилення некоректного оновлення й редагування через HTML-форму |
 
 Відкрити звіт Gradle після збірки можна з кореня проєкту.
 

@@ -1,8 +1,7 @@
 package com.example.todolist.controller;
 
-import com.example.todolist.model.Note;
+import com.example.todolist.dto.NoteRequest;
 import com.example.todolist.service.NoteService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,7 +15,6 @@ public class NoteController {
 
     private final NoteService noteService;
 
-    @Autowired
     public NoteController(NoteService noteService) {
         this.noteService = noteService;
     }
@@ -46,11 +44,7 @@ public class NoteController {
                          @RequestParam("title") String title,
                          @RequestParam("content") String content) {
 
-        Note note = new Note(title, content);
-        note.setId(id);
-
-        noteService.update(note);
-
+        noteService.update(id, new NoteRequest(title, content));
         return "redirect:/note/list";
     }
 }
